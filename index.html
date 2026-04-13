@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Expense Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f5f7;--card:#fff;--border:#e2e4e9;--text:#1a1a2e;--muted:#6b7280;
+  --primary:#4f46e5;--primary-hover:#4338ca;--danger:#ef4444;--success:#10b981;
+  --warning:#f59e0b;--radius:10px;--shadow:0 1px 4px rgba(0,0,0,.08);
+}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+#auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1rem}
+.auth-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:2rem;width:100%;max-width:400px;box-shadow:var(--shadow)}
+.auth-card h1{font-size:1.5rem;font-weight:700;margin-bottom:.25rem}
+.auth-card p{color:var(--muted);margin-bottom:1.5rem;font-size:.9rem}
+.tabs{display:flex;gap:.5rem;margin-bottom:1.5rem}
+.tab{flex:1;padding:.5rem;border:1px solid var(--border);background:none;border-radius:6px;
+  cursor:pointer;font-size:.9rem;color:var(--muted);transition:.15s}
+.tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.form-group{margin-bottom:1rem}
+label{display:block;font-size:.85rem;font-weight:500;margin-bottom:.35rem}
+input,select{width:100%;padding:.6rem .75rem;border:1px solid var(--border);border-radius:6px;
+  font-size:.9rem;background:var(--card);color:var(--text);outline:none;transition:.15s}
+input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
+.btn{width:100%;padding:.65rem;background:var(--primary);color:#fff;border:none;
+  border-radius:6px;font-size:.95rem;font-weight:600;cursor:pointer;transition:.15s}
+.btn:hover{background:var(--primary-hover)}
+.btn-sm{width:auto;padding:.35rem .75rem;font-size:.82rem;font-weight:500}
+.btn-outline{background:none;color:var(--primary);border:1px solid var(--primary)}
+.btn-outline:hover{background:var(--primary);color:#fff}
+.btn-danger-sm{width:auto;padding:.3rem .65rem;font-size:.78rem;background:none;
+  color:var(--danger);border:1px solid var(--danger);border-radius:6px;cursor:pointer}
+.btn-danger-sm:hover{background:var(--danger);color:#fff}
+.err{color:var(--danger);font-size:.82rem;margin-top:.75rem;text-align:center}
+#app-screen{display:none}
+nav{background:var(--card);border-bottom:1px solid var(--border);padding:.75rem 1.5rem;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+nav h2{font-size:1.1rem;font-weight:700;color:var(--primary)}
+.nav-right{display:flex;align-items:center;gap:.75rem}
+.alert-bell{position:relative;cursor:pointer;font-size:1.2rem;line-height:1}
+.badge{position:absolute;top:-6px;right:-6px;background:var(--danger);color:#fff;
+  border-radius:50%;width:18px;height:18px;font-size:.65rem;display:flex;
+  align-items:center;justify-content:center;font-weight:700}
+.user-name{font-size:.85rem;color:var(--muted)}
+.logout-btn{background:none;border:1px solid var(--border);color:var(--muted);
+  padding:.35rem .75rem;border-radius:6px;cursor:pointer;font-size:.82rem}
+.logout-btn:hover{border-color:var(--danger);color:var(--danger)}
+main{max-width:960px;margin:0 auto;padding:1.5rem}
+.page-tabs{display:flex;gap:.5rem;margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.75rem;flex-wrap:wrap}
+.page-tab{padding:.4rem .9rem;border:none;background:none;cursor:pointer;font-size:.9rem;
+  color:var(--muted);border-radius:6px;transition:.15s}
+.page-tab.active{background:var(--primary);color:#fff}
+.page{display:none}.page.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.25rem;box-shadow:var(--shadow)}
+.card-title{font-size:.8rem;color:var(--muted);font-weight:500;text-transform:uppercase;
+  letter-spacing:.05em;margin-bottom:.4rem}
+.card-value{font-size:1.6rem;font-weight:700}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem}
+@media(max-width:600px){.grid-3{grid-template-columns:1fr 1fr}}
+.add-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.25rem;margin-bottom:1.5rem;box-shadow:var(--shadow)}
+.add-card h3{font-size:1rem;font-weight:600;margin-bottom:1rem}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+@media(max-width:500px){.form-row{grid-template-columns:1fr}}
+.ai-hint{font-size:.78rem;color:var(--primary);margin-top:.3rem;min-height:1.1rem}
+.expense-item{display:flex;align-items:center;justify-content:space-between;
+  padding:.75rem 0;border-bottom:1px solid var(--border)}
+.expense-item:last-child{border-bottom:none}
+.exp-left{display:flex;align-items:center;gap:.75rem}
+.cat-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;
+  justify-content:center;font-size:1.1rem;flex-shrink:0}
+.exp-desc{font-size:.9rem;font-weight:500}
+.exp-meta{font-size:.76rem;color:var(--muted);margin-top:.1rem}
+.exp-right{display:flex;align-items:center;gap:.75rem}
+.exp-amount{font-size:.95rem;font-weight:600}
+.del-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;
+  padding:.2rem .4rem;border-radius:4px;transition:.15s}
+.del-btn:hover{color:var(--danger);background:#fef2f2}
+.empty{text-align:center;color:var(--muted);padding:2.5rem 0;font-size:.9rem}
+.summary-card{background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem;box-shadow:var(--shadow)}
+.cat-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem}
+.progress-bar{height:7px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:.25rem}
+.progress-fill{height:100%;border-radius:4px;transition:width .4s}
+.over-label{color:var(--danger);font-size:.75rem;font-weight:500;margin-top:.2rem}
+.alert-item{display:flex;align-items:flex-start;gap:.75rem;padding:.9rem;
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  margin-bottom:.75rem;box-shadow:var(--shadow)}
+.alert-item.unread{border-left:3px solid var(--warning)}
+.alert-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:.35rem}
+.month-nav{display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem}
+.month-nav button{background:none;border:1px solid var(--border);border-radius:6px;
+  padding:.3rem .7rem;cursor:pointer;font-size:.9rem;color:var(--text)}
+.month-nav button:hover{border-color:var(--primary);color:var(--primary)}
+.month-label{font-size:1rem;font-weight:600;min-width:130px;text-align:center}
+.conf{font-size:.68rem;padding:.1rem .4rem;border-radius:4px;font-weight:500}
+.conf-high{background:#d1fae5;color:#065f46}
+.conf-medium{background:#fef3c7;color:#92400e}
+.conf-low{background:#f3f4f6;color:#6b7280}
+/* Budget page styles */
+.budget-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.5rem}
+@media(max-width:600px){.budget-grid{grid-template-columns:1fr}}
+.budget-item{display:flex;align-items:center;justify-content:space-between;
+  padding:.75rem 0;border-bottom:1px solid var(--border)}
+.budget-item:last-child{border-bottom:none}
+.budget-cat{display:flex;align-items:center;gap:.6rem}
+.budget-info{font-size:.82rem;color:var(--muted);margin-top:.1rem}
+.budget-limit{font-size:.95rem;font-weight:600;color:var(--primary)}
+#toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#1a1a2e;color:#fff;
+  padding:.65rem 1rem;border-radius:8px;font-size:.85rem;opacity:0;
+  transition:opacity .3s;pointer-events:none;z-index:100}
+</style>
+</head>
+<body>
+
+<!-- Auth -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <h1>💰 Expense Tracker</h1>
+    <p>Track spending, set budgets, get alerts.</p>
+    <div class="tabs">
+      <button class="tab active" onclick="switchAuthTab('login')">Login</button>
+      <button class="tab" onclick="switchAuthTab('register')">Register</button>
+    </div>
+    <div id="login-form">
+      <div class="form-group"><label>Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com"/></div>
+      <div class="form-group"><label>Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <button class="btn" onclick="doLogin()">Login</button>
+      <div class="err" id="login-err"></div>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="form-group"><label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Your name"/></div>
+      <div class="form-group"><label>Email</label>
+        <input type="email" id="reg-email" placeholder="you@example.com"/></div>
+      <div class="form-group"><label>Password (min 8 chars)</label>
+        <input type="password" id="reg-pass" placeholder="••••••••"/></div>
+      <div class="form-row">
+        <div class="form-group"><label>Monthly Budget (₹)</label>
+          <input type="number" id="reg-budget" placeholder="10000"/></div>
+        <div class="form-group"><label>Currency</label>
+          <select id="reg-currency">
+            <option>INR</option><option>USD</option><option>EUR</option><option>GBP</option>
+          </select></div>
+      </div>
+      <button class="btn" onclick="doRegister()">Create Account</button>
+      <div class="err" id="reg-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app-screen">
+  <nav>
+    <h2>💰 Expense Tracker</h2>
+    <div class="nav-right">
+      <div class="alert-bell" onclick="showPage('alerts')" title="Alerts">
+        🔔<span class="badge" id="alert-count" style="display:none">0</span>
+      </div>
+      <span class="user-name" id="user-name-display"></span>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+  <main>
+    <div class="page-tabs">
+      <button class="page-tab active" onclick="showPage('dashboard')">Dashboard</button>
+      <button class="page-tab" onclick="showPage('budgets')">Budgets</button>
+      <button class="page-tab" onclick="showPage('summary')">Summary</button>
+      <button class="page-tab" onclick="showPage('alerts')">Alerts</button>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="page active" id="page-dashboard">
+      <div class="grid-3">
+        <div class="card"><div class="card-title">This Month</div><div class="card-value" id="stat-total">₹0</div></div>
+        <div class="card"><div class="card-title">Budget Left</div><div class="card-value" id="stat-left">—</div></div>
+        <div class="card"><div class="card-title">Expenses</div><div class="card-value" id="stat-count">0</div></div>
+      </div>
+      <div class="add-card">
+        <h3>➕ Add Expense</h3>
+        <div class="form-row">
+          <div class="form-group"><label>Amount (₹)</label>
+            <input type="number" id="exp-amount" placeholder="500" min="1"/></div>
+          <div class="form-group"><label>Description</label>
+            <input type="text" id="exp-desc" placeholder="e.g. Zomato lunch"
+              oninput="previewCategory()"/>
+            <div class="ai-hint" id="ai-hint"></div></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Category (optional — auto-detected)</label>
+            <select id="exp-cat">
+              <option value="">Auto-detect</option>
+              <option>food</option><option>transport</option><option>shopping</option>
+              <option>health</option><option>education</option><option>utilities</option>
+              <option>rent</option><option>entertainment</option><option>travel</option>
+              <option>savings</option><option>other</option>
+            </select></div>
+          <div class="form-group"><label>Date</label>
+            <input type="date" id="exp-date"/></div>
+        </div>
+        <button class="btn" style="width:auto;padding:.6rem 1.5rem" onclick="addExpense()">Add Expense</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+          <h3 style="font-size:1rem;font-weight:600">Recent Expenses</h3>
+          <select id="filter-cat" onchange="loadExpenses()"
+            style="width:auto;padding:.3rem .6rem;font-size:.82rem">
+            <option value="">All categories</option>
+            <option>food</option><option>transport</option><option>shopping</option>
+            <option>health</option><option>education</option><option>utilities</option>
+            <option>rent</option><option>entertainment</option><option>travel</option>
+            <option>savings</option><option>other</option>
+          </select>
+        </div>
+        <div id="expense-list"><div class="empty">No expenses yet. Add one above!</div></div>
+      </div>
+    </div>
+
+    <!-- ── Budgets Page ── -->
+    <div class="page" id="page-budgets">
+      <div class="budget-grid">
+
+        <!-- Set Budget Form -->
+        <div class="add-card" style="margin-bottom:0">
+          <h3>🎯 Set Category Budget</h3>
+          <div class="form-group" style="margin-top:.75rem"><label>Category</label>
+            <select id="bud-cat">
+              <option>food</option><option>transport</option><option>shopping</option>
+              <option>health</option><option>education</option><option>utilities</option>
+              <option>rent</option><option>entertainment</option><option>travel</option>
+              <option>savings</option><option>other</option>
+            </select></div>
+          <div class="form-group"><label>Monthly Limit (₹)</label>
+            <input type="number" id="bud-limit" placeholder="e.g. 5000" min="1"/></div>
+          <div class="form-row">
+            <div class="form-group"><label>Year</label>
+              <input type="number" id="bud-year" min="2020" max="2099"/></div>
+            <div class="form-group"><label>Month</label>
+              <select id="bud-month">
+                <option value="1">January</option><option value="2">February</option>
+                <option value="3">March</option><option value="4">April</option>
+                <option value="5">May</option><option value="6">June</option>
+                <option value="7">July</option><option value="8">August</option>
+                <option value="9">September</option><option value="10">October</option>
+                <option value="11">November</option><option value="12">December</option>
+              </select></div>
+          </div>
+          <button class="btn" style="width:auto;padding:.6rem 1.5rem" onclick="setBudget()">Save Budget</button>
+        </div>
+
+        <!-- Current Budgets List -->
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+            <h3 style="font-size:1rem;font-weight:600">Current Budgets</h3>
+            <div style="display:flex;gap:.5rem;align-items:center">
+              <select id="bud-view-month" onchange="loadBudgets()"
+                style="width:auto;padding:.3rem .5rem;font-size:.78rem">
+                <option value="1">Jan</option><option value="2">Feb</option>
+                <option value="3">Mar</option><option value="4">Apr</option>
+                <option value="5">May</option><option value="6">Jun</option>
+                <option value="7">Jul</option><option value="8">Aug</option>
+                <option value="9">Sep</option><option value="10">Oct</option>
+                <option value="11">Nov</option><option value="12">Dec</option>
+              </select>
+              <input type="number" id="bud-view-year" onchange="loadBudgets()"
+                style="width:70px;padding:.3rem .5rem;font-size:.78rem"/>
+            </div>
+          </div>
+          <div id="budget-list"><div class="empty">No budgets set yet.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="page" id="page-summary">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">&#8249;</button>
+        <span class="month-label" id="month-label"></span>
+        <button onclick="changeMonth(1)">&#8250;</button>
+        <button class="btn btn-sm btn-outline" onclick="loadSummary()">Refresh</button>
+      </div>
+      <div id="summary-content"><div class="empty">Select a month above.</div></div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="page" id="page-alerts">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+        <h3 style="font-size:1rem;font-weight:600">Budget Alerts</h3>
+        <button class="btn btn-sm btn-outline" onclick="markAllRead()">Mark all read</button>
+      </div>
+      <div id="alerts-list"><div class="empty">No alerts. You are on track!</div></div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:8000';
+let token = localStorage.getItem('et_token') || '';
+let currentUser = null;
+const now = new Date();
+let summaryYear = now.getFullYear(), summaryMonth = now.getMonth() + 1;
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const CAT_ICONS  = {food:'🍽️',transport:'🚗',shopping:'🛍️',health:'💊',education:'📚',
+  utilities:'💡',rent:'🏠',entertainment:'🎬',travel:'✈️',savings:'💰',other:'📦'};
+const CAT_COLORS = {food:'#fef3c7',transport:'#dbeafe',shopping:'#fce7f3',health:'#d1fae5',
+  education:'#ede9fe',utilities:'#ffedd5',rent:'#f1f5f9',entertainment:'#fae8ff',
+  travel:'#e0f2fe',savings:'#dcfce7',other:'#f3f4f6'};
+
+async function api(method, path, body) {
+  const opts = { method, headers: {'Content-Type':'application/json',
+    ...(token ? {Authorization:`Bearer ${token}`} : {})} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || 'Request failed');
+  return data;
+}
+
+function toast(msg, ok=true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = ok ? '#065f46' : '#991b1b';
+  t.style.opacity = '1';
+  setTimeout(() => t.style.opacity = '0', 2500);
+}
+
+function switchAuthTab(tab) {
+  document.getElementById('login-form').style.display    = tab==='login'    ? '' : 'none';
+  document.getElementById('register-form').style.display = tab==='register' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((b,i) =>
+    b.classList.toggle('active', (i===0)===(tab==='login')));
+}
+
+async function doLogin() {
+  document.getElementById('login-err').textContent = '';
+  try {
+    const body = new URLSearchParams({
+      username: document.getElementById('login-email').value.trim(),
+      password: document.getElementById('login-pass').value });
+    const r = await fetch(`${API}/auth/login`,
+      {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Login failed');
+    token = data.access_token;
+    localStorage.setItem('et_token', token);
+    await initApp();
+  } catch(e) { document.getElementById('login-err').textContent = e.message; }
+}
+
+async function doRegister() {
+  document.getElementById('reg-err').textContent = '';
+  try {
+    const data = await api('POST', '/auth/register', {
+      email:          document.getElementById('reg-email').value.trim(),
+      full_name:      document.getElementById('reg-name').value.trim(),
+      password:       document.getElementById('reg-pass').value,
+      monthly_budget: parseFloat(document.getElementById('reg-budget').value) || 0,
+      currency:       document.getElementById('reg-currency').value,
+    });
+    token = data.access_token;
+    localStorage.setItem('et_token', token);
+    await initApp();
+  } catch(e) { document.getElementById('reg-err').textContent = e.message; }
+}
+
+function logout() {
+  token = ''; localStorage.removeItem('et_token');
+  document.getElementById('app-screen').style.display  = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+
+async function initApp() {
+  currentUser = await api('GET', '/auth/me');
+  document.getElementById('user-name-display').textContent = currentUser.full_name;
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display  = 'block';
+  document.getElementById('exp-date').value = now.toISOString().split('T')[0];
+  // Set budget form defaults to current month/year
+  document.getElementById('bud-year').value       = now.getFullYear();
+  document.getElementById('bud-month').value      = now.getMonth() + 1;
+  document.getElementById('bud-view-year').value  = now.getFullYear();
+  document.getElementById('bud-view-month').value = now.getMonth() + 1;
+  updateMonthLabel();
+  await Promise.all([loadExpenses(), loadStats(), loadAlertCount()]);
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.page-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.page-tab').forEach(b => {
+    if (b.textContent.toLowerCase().includes(name)) b.classList.add('active');
+  });
+  if (name==='summary') loadSummary();
+  if (name==='alerts')  loadAlerts();
+  if (name==='budgets') loadBudgets();
+}
+
+async function loadStats() {
+  try {
+    const s = await api('GET', `/summary?year=${now.getFullYear()}&month=${now.getMonth()+1}`);
+    const c = s.currency==='INR' ? '₹' : s.currency+' ';
+    document.getElementById('stat-total').textContent = c + s.total.toLocaleString();
+    document.getElementById('stat-count').textContent = s.count;
+    if (s.remaining !== null) {
+      const el = document.getElementById('stat-left');
+      el.textContent = c + s.remaining.toLocaleString();
+      el.style.color = s.remaining < 0 ? 'var(--danger)' : 'var(--success)';
+    }
+  } catch(e) {}
+}
+
+async function loadExpenses() {
+  const cat = document.getElementById('filter-cat').value;
+  let url = `/expenses?year=${now.getFullYear()}&month=${now.getMonth()+1}&size=50`;
+  if (cat) url += `&category=${cat}`;
+  try { renderExpenses(await api('GET', url)); }
+  catch(e) { toast('Could not load expenses', false); }
+}
+
+function renderExpenses(list) {
+  const el = document.getElementById('expense-list');
+  if (!list.length) { el.innerHTML = '<div class="empty">No expenses found.</div>'; return; }
+  el.innerHTML = list.map(e => {
+    const icon  = CAT_ICONS[e.category]  || '📦';
+    const color = CAT_COLORS[e.category] || '#f3f4f6';
+    const date  = new Date(e.date).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+    const conf  = e.ai_confidence && e.auto_category
+      ? `<span class="conf conf-${e.ai_confidence}" title="AI: ${e.auto_category}">${e.ai_confidence}</span>` : '';
+    return `<div class="expense-item">
+      <div class="exp-left">
+        <div class="cat-icon" style="background:${color}">${icon}</div>
+        <div>
+          <div class="exp-desc">${e.description||'—'} ${conf}</div>
+          <div class="exp-meta">${e.category} &bull; ${date}</div>
+        </div>
+      </div>
+      <div class="exp-right">
+        <span class="exp-amount">&#8377;${e.amount.toLocaleString()}</span>
+        <button class="del-btn" onclick="deleteExpense(${e.id})" title="Delete">&#x2715;</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function addExpense() {
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const desc   = document.getElementById('exp-desc').value.trim();
+  const cat    = document.getElementById('exp-cat').value;
+  const date   = document.getElementById('exp-date').value;
+  if (!amount || amount <= 0) { toast('Enter a valid amount', false); return; }
+  try {
+    const body = {amount, description:desc,
+      date: date ? new Date(date).toISOString() : undefined};
+    if (cat) body.category = cat;
+    await api('POST', '/expenses', body);
+    document.getElementById('exp-amount').value = '';
+    document.getElementById('exp-desc').value   = '';
+    document.getElementById('exp-cat').value    = '';
+    document.getElementById('ai-hint').textContent = '';
+    toast('Expense added');
+    await Promise.all([loadExpenses(), loadStats(), loadAlertCount()]);
+  } catch(e) { toast(e.message, false); }
+}
+
+async function deleteExpense(id) {
+  if (!confirm('Delete this expense?')) return;
+  try {
+    await api('DELETE', `/expenses/${id}`);
+    toast('Deleted');
+    await Promise.all([loadExpenses(), loadStats()]);
+  } catch(e) { toast('Could not delete', false); }
+}
+
+let _catTimer = null;
+async function previewCategory() {
+  const desc = document.getElementById('exp-desc').value.trim();
+  const hint = document.getElementById('ai-hint');
+  if (!desc) { hint.textContent=''; return; }
+  clearTimeout(_catTimer);
+  _catTimer = setTimeout(async () => {
+    try {
+      const r = await api('POST', '/ai/categorise', {description:desc});
+      hint.textContent = r.category !== 'other'
+        ? `🤖 Suggested: ${r.category} (${r.confidence})` : '';
+    } catch(e) { hint.textContent=''; }
+  }, 400);
+}
+
+// ── Budgets ───────────────────────────────────────────────────────────────────
+
+async function setBudget() {
+  const cat   = document.getElementById('bud-cat').value;
+  const limit = parseFloat(document.getElementById('bud-limit').value);
+  const year  = parseInt(document.getElementById('bud-year').value);
+  const month = parseInt(document.getElementById('bud-month').value);
+  if (!limit || limit <= 0) { toast('Enter a valid limit', false); return; }
+  try {
+    await api('POST', '/budgets', {category:cat, limit, year, month});
+    document.getElementById('bud-limit').value = '';
+    toast(`Budget set for ${cat} ✓`);
+    // sync the view filters to match what was just saved
+    document.getElementById('bud-view-year').value  = year;
+    document.getElementById('bud-view-month').value = month;
+    await loadBudgets();
+  } catch(e) { toast(e.message, false); }
+}
+
+async function loadBudgets() {
+  const year  = parseInt(document.getElementById('bud-view-year').value)  || now.getFullYear();
+  const month = parseInt(document.getElementById('bud-view-month').value) || now.getMonth()+1;
+  const el    = document.getElementById('budget-list');
+  try {
+    const list = await api('GET', `/budgets?year=${year}&month=${month}`);
+    if (!list.length) { el.innerHTML = '<div class="empty">No budgets for this month.</div>'; return; }
+    el.innerHTML = list.map(b => {
+      const icon  = CAT_ICONS[b.category]  || '📦';
+      const color = CAT_COLORS[b.category] || '#f3f4f6';
+      return `<div class="budget-item">
+        <div class="budget-cat">
+          <div class="cat-icon" style="background:${color};width:32px;height:32px;font-size:1rem">${icon}</div>
+          <div>
+            <div style="font-size:.9rem;font-weight:500">${b.category}</div>
+            <div class="budget-info">${MONTHS[b.month-1]} ${b.year}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:.75rem">
+          <span class="budget-limit">&#8377;${b.limit.toLocaleString()}</span>
+          <button class="btn-danger-sm" onclick="deleteBudget(${b.id})">Remove</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) { el.innerHTML = '<div class="empty">Could not load budgets.</div>'; }
+}
+
+async function deleteBudget(id) {
+  if (!confirm('Remove this budget?')) return;
+  try {
+    await api('DELETE', `/budgets/${id}`);
+    toast('Budget removed');
+    await loadBudgets();
+  } catch(e) { toast('Could not remove', false); }
+}
+
+// ── Summary ───────────────────────────────────────────────────────────────────
+
+function updateMonthLabel() {
+  document.getElementById('month-label').textContent =
+    `${MONTHS[summaryMonth-1]} ${summaryYear}`;
+}
+
+function changeMonth(dir) {
+  summaryMonth += dir;
+  if (summaryMonth > 12) { summaryMonth=1;  summaryYear++; }
+  if (summaryMonth <  1) { summaryMonth=12; summaryYear--; }
+  updateMonthLabel(); loadSummary();
+}
+
+async function loadSummary() {
+  const el = document.getElementById('summary-content');
+  el.innerHTML = '<div class="empty">Loading...</div>';
+  try {
+    const s = await api('GET', `/summary?year=${summaryYear}&month=${summaryMonth}`);
+    const c = s.currency==='INR' ? '&#8377;' : s.currency+' ';
+    let html = `<div class="summary-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:.8rem;color:var(--muted);font-weight:500;text-transform:uppercase">Total Spent</div>
+          <div style="font-size:1.8rem;font-weight:700">${c}${s.total.toLocaleString()}</div>
+          <div style="font-size:.82rem;color:var(--muted)">${s.count} expense${s.count!==1?'s':''}</div>
+        </div>
+        ${s.budget ? `<div style="text-align:right">
+          <div style="font-size:.8rem;color:var(--muted)">Overall Budget</div>
+          <div style="font-weight:600">${c}${s.budget.toLocaleString()}</div>
+          <div style="font-size:.82rem;color:${s.remaining<0?'var(--danger)':'var(--success)'}">
+            ${s.remaining<0 ? '&#9888; Over by '+c+Math.abs(s.remaining).toLocaleString()
+              : '&#10003; '+c+s.remaining.toLocaleString()+' left'}
+          </div></div>` : ''}
+      </div></div>`;
+    if (s.breakdown.length) {
+      html += `<div class="summary-card"><h3 style="font-size:.95rem;font-weight:600;margin-bottom:1rem">By Category</h3>`;
+      s.breakdown.sort((a,b)=>b.spent-a.spent).forEach(item => {
+        const icon  = CAT_ICONS[item.category]  || '📦';
+        const color = CAT_COLORS[item.category] || '#f3f4f6';
+        const pct   = item.limit ? Math.min(100, Math.round(item.spent/item.limit*100)) : 0;
+        const fill  = item.over ? 'var(--danger)' : pct>75 ? 'var(--warning)' : 'var(--success)';
+        html += `<div style="margin-bottom:1rem">
+          <div class="cat-row">
+            <div style="display:flex;align-items:center;gap:.5rem">
+              <span style="background:${color};border-radius:6px;padding:.2rem .4rem">${icon}</span>
+              <span style="font-size:.9rem;font-weight:500">${item.category}</span>
+            </div>
+            <div style="text-align:right">
+              <span style="font-size:.9rem;font-weight:600">${c}${item.spent.toLocaleString()}</span>
+              ${item.limit ? `<span style="font-size:.76rem;color:var(--muted)"> / ${c}${item.limit.toLocaleString()}</span>` : ''}
+            </div>
+          </div>
+          ${item.limit ? `<div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%;background:${fill}"></div></div>
+            ${item.over ? '<div class="over-label">&#9888; Over budget</div>' : ''}` : ''}
+        </div>`;
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="empty">No expenses this month.</div>';
+    }
+    el.innerHTML = html;
+  } catch(e) { el.innerHTML = '<div class="empty">Could not load summary.</div>'; }
+}
+
+// ── Alerts ────────────────────────────────────────────────────────────────────
+
+async function loadAlertCount() {
+  try {
+    const list = await api('GET', '/alerts?unread_only=true');
+    const badge = document.getElementById('alert-count');
+    badge.textContent = list.length > 9 ? '9+' : list.length;
+    badge.style.display = list.length ? 'flex' : 'none';
+  } catch(e) {}
+}
+
+async function loadAlerts() {
+  const el = document.getElementById('alerts-list');
+  try {
+    const list = await api('GET', '/alerts');
+    if (!list.length) { el.innerHTML='<div class="empty">No alerts. You are on track! &#10003;</div>'; return; }
+    el.innerHTML = list.map(a => `
+      <div class="alert-item ${a.is_read?'':'unread'}">
+        <div class="alert-dot" style="background:${a.is_read?'var(--border)':'var(--warning)'}"></div>
+        <div style="flex:1">
+          <div style="font-size:.88rem">${a.message}</div>
+          <div style="font-size:.75rem;color:var(--muted);margin-top:.2rem">${new Date(a.created_at).toLocaleString('en-IN')}</div>
+        </div>
+        ${!a.is_read ? `<button class="btn btn-sm btn-outline" onclick="readAlert(${a.id})">Mark read</button>` : ''}
+      </div>`).join('');
+  } catch(e) { el.innerHTML='<div class="empty">Could not load alerts.</div>'; }
+}
+
+async function readAlert(id) {
+  try { await api('PATCH', `/alerts/${id}/read`);
+    await Promise.all([loadAlerts(), loadAlertCount()]); } catch(e) {}
+}
+
+async function markAllRead() {
+  try { await api('PATCH', '/alerts/read-all');
+    await Promise.all([loadAlerts(), loadAlertCount()]);
+    toast('All alerts cleared'); } catch(e) {}
+}
+
+if (token) initApp().catch(() => { token=''; localStorage.removeItem('et_token'); });
+</script>
+</body>
+</html>
+
